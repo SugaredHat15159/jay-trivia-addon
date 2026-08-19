@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "name": "trivia",
+  "display_name": "Trivia Game (Open Trivia DB)",
+  "version": "1.0.0",
+  "author": "SugaredHat15159",
+  "description": "Voice trivia game. Multiple choice or hard open-answer mode, pick categories by voice. Powered by the Open Trivia Database. Requires the session-claim core hook.",
+  "skill_topic": "trivia",
+  "service": {
+    "container_name": "jay-trivia-addon",
+    "build_context": "./addons/trivia",
+    "network_mode": "host",
+    "environment": {
+      "MQTT_HOST": "127.0.0.1",
+      "MQTT_PORT": "1883",
+      "TRIVIA_QUESTIONS": "5"
+    }
+  },
+  "intents": [
+    {
+      "intent": "trivia_start",
+      "patterns": [
+        "\\b(?:let'?s\\s+play\\s+)?trivia\\b(?:\\s+(?:about|on|category)\\s+(?P<category>.+?))?(?:\\s+(?P<hard>hard|expert|difficult)(?:\\s+mode)?)?$",
+        "\\b(?:start|play|begin)\\s+(?:a\\s+)?(?:game\\s+of\\s+)?trivia(?:\\s+(?:about|on)\\s+(?P<category2>.+?))?$",
+        "\\bquiz\\s+me\\b(?:\\s+(?:about|on)\\s+(?P<category3>.+?))?$"
+      ],
+      "data_from_groups": ["category", "category2", "category3", "hard"]
+    }
+  ],
+  "voice_examples": [
+    "trivia",
+    "trivia about science",
+    "let's play trivia about history",
+    "quiz me on geography",
+    "trivia about movies hard mode"
+  ]
+}
