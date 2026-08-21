@@ -55,6 +55,21 @@ LETTER_WORDS = {
     "d": "D", "dee": "D",
 }
 
+# Whole-utterance quit phrases (checked against normalized text: lowercased,
+# punctuation/apostrophes stripped). Anchored so a longer answer that merely
+# contains "stop" is still treated as an answer — only a bare quit phrase exits.
+_QUIT_RE = re.compile(
+    r"^(?:please\s+)?"
+    r"(?:stop|quit|cancel|exit|abort|enough|nevermind|never\s+mind|forget\s+it"
+    r"|end(?:\s+(?:the\s+)?(?:game|quiz|trivia))?"
+    r"|i\s+quit|i\s+give\s+up|im\s+done|i\s+am\s+done|were\s+done)"
+    r"(?:\s+(?:the\s+)?(?:game|quiz|trivia|it|now|please))?$"
+)
+
+
+def is_quit(text):
+    return bool(_QUIT_RE.match(normalize_answer(text)))
+
 
 def utc_now_iso():
     return datetime.now(timezone.utc).isoformat()
@@ -274,7 +289,10 @@ def quit_game():
         idx = _GAME.idx if _GAME else 0
         _GAME = None
     if had:
-        speak(f"Game over. You scored {score} out of {idx} so far. Thanks for playing.")
+        if idx == 0:
+            speak("No problem, stopping the quiz.")
+        else:
+            speak(f"Okay, stopping there. You scored {score} out of {idx}. Thanks for playing.")
     publish_state("quit")
 
 
@@ -282,6 +300,15 @@ def handle_request(req):
     intent = req.get("intent", "")
     text = req.get("text", "") or ""
     source = req.get("source")
+
+    # Quit/stop on any incoming utterance ends the game immediately — checked
+    # first so "stop" never gets graded as a wrong answer. Covers the escape
+    # arriving as session_input, session_escape, or a fresh re-woken request.
+    with _LOCK:
+        active = _GAME is not None
+    if active and is_quit(text):
+        quit_game()
+        return
 
     # Escape word from the session hook -> quit the game.
     if intent == "session_escape":
